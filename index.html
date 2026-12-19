@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#3fa34d">
+<title>🦖 سه دایناسور سه‌بعدی</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; overflow: hidden; background: #3fa34d; font-family: Tahoma, sans-serif; touch-action: none; }
+  #hud {
+    position: fixed; top: 12px; right: 12px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.9);
+    font-size: 15px; text-align: right; z-index: 10; pointer-events: none;
+    background: rgba(0,0,0,0.4); padding: 10px 14px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(6px);
+  }
+  #hud div { margin-bottom: 5px; }
+  #hud div:last-child { margin-bottom: 0; }
+  #overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.72); color: #fff; z-index: 20; flex-direction: column; text-align: center; padding: 20px;
+    backdrop-filter: blur(6px); overflow-y: auto;
+  }
+  #overlay h1 { margin: 0 0 10px; font-size: 24px; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+  #overlay p { margin: 4px 0; font-size: 13px; line-height: 1.7; opacity: 0.95; }
+  #dinoPicker { display: flex; gap: 12px; margin: 14px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .dino-card {
+    width: 108px; padding: 10px 6px; border-radius: 14px; cursor: pointer;
+    background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.3);
+    transition: all 0.2s; text-align: center;
+  }
+  .dino-card.selected {
+    background: rgba(46,204,113,0.35); border-color: #2ecc71;
+    box-shadow: 0 0 18px rgba(46,204,113,0.75);
+  }
+  .dino-card .emoji { font-size: 30px; display: block; margin-bottom: 4px; }
+  .dino-card .name { font-size: 12px; font-weight: bold; }
+  .dino-card .trait { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+  .dino-card:active { transform: scale(0.96); }
+  #startBtn {
+    margin-top: 16px; padding: 14px 40px; font-size: 18px; border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #2ecc71, #27ae60); color: #fff; cursor: pointer; font-family: inherit; font-weight: bold;
+    box-shadow: 0 6px 20px rgba(46, 204, 113, 0.65);
+  }
+  #startBtn:active { transform: scale(0.96); }
+  #startBtn:focus { outline: 3px solid #fff; outline-offset: 3px; }
+  #overlay.hidden { display: none; }
+  #errorBox {
+    position: fixed; bottom: 10px; left: 10px; right: 10px; background: #c62828; color: #fff;
+    padding: 10px; border-radius: 8px; font-size: 12px; z-index: 99; display: none;
+    direction: ltr; text-align: left; white-space: pre-wrap;
+  }
+  #touchControls { position: fixed; bottom: 20px; left: 0; right: 0; display: none; z-index: 15; pointer-events: none; }
+  .t-btn {
+    pointer-events: auto; position: fixed; width: 68px; height: 68px; border-radius: 50%;
+    background: rgba(255,255,255,0.25); border: 2px solid rgba(255,255,255,0.6);
+    color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(6px); text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .t-btn:active { background: rgba(255,255,255,0.5); transform: scale(0.95); }
+  #tLeft { bottom: 20px; left: 20px; }
+  #tRight { bottom: 20px; left: 105px; }
+  #tJump { bottom: 20px; right: 20px; width: 85px; height: 85px; font-size: 15px; font-weight: bold; }
+
+  /* 📺 حالت تلویزیون */
+  body.tv-mode #touchControls { display: none !important; }
+  body.tv-mode #hud { font-size: 20px; padding: 14px 20px; top: 20px; right: 20px; }
+  body.tv-mode #overlay h1 { font-size: 36px; }
+  body.tv-mode #overlay p { font-size: 18px; }
+  body.tv-mode .dino-card { width: 160px; padding: 16px 10px; }
+  body.tv-mode .dino-card .emoji { font-size: 44px; }
+  body.tv-mode .dino-card .name { font-size: 16px; }
+  body.tv-mode .dino-card .trait { font-size: 13px; }
+  body.tv-mode #startBtn { padding: 18px 60px; font-size: 22px; }
+  body.tv-mode::after {
+    content: "🎮 OK یا ↑: پرش  •  ◀ ▶: تغییر خط  •  Back: پایان";
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.55); color: #fff; padding: 10px 18px;
+    border-radius: 12px; font-size: 15px; z-index: 12; pointer-events: none; text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div>امتیاز: <span id="score">0</span></div>
+  <div>رکورد: <span id="best">0</span></div>
+  <div>فصل: <span id="season">بهار</span></div>
+</div>
+
+<div id="overlay">
+  <h1 id="title">🦖 سه دایناسور سه‌بعدی</h1>
+  <p id="desc">یک دایناسور انتخاب کن، بعد بازی رو شروع کن!</p>
+
+  <div id="dinoPicker">
+    <div class="dino-card selected" data-dino="trex" tabindex="0">
+      <span class="emoji">🦖</span>
+      <div class="name">تی‌رکس سبز</div>
+      <div class="trait">قوی و متعادل</div>
+    </div>
+    <div class="dino-card" data-dino="raptor" tabindex="0">
+      <span class="emoji">🦕</span>
+      <div class="name">ولوسیراپتور آبی</div>
+      <div class="trait">سریع و چابک</div>
+    </div>
+    <div class="dino-card" data-dino="trike" tabindex="0">
+      <span class="emoji">🦏</span>
+      <div class="name">تریسراتوپس نارنجی</div>
+      <div class="trait">حجیم و مقاوم</div>
+    </div>
+  </div>
+
+  <p id="desc2">🎮 پرش: Space / ↑ / OK<br>◀ ▶ تغییر خط: ← → / جهت‌ها<br>هر ۲۰۰ امتیاز، فصل عوض می‌شود!</p>
+
+  <button id="startBtn" type="button">شروع بازی</button>
+</div>
+
+<div id="touchControls">
+  <div class="t-btn" id="tLeft">◀</div>
+  <div class="t-btn" id="tRight">▶</div>
+  <div class="t-btn" id="tJump">پرش</div>
+</div>
+
+<div id="errorBox"></div>
+
+<script>
+window.onerror = function(msg, src, line){
+  const box = document.getElementById('errorBox');
+  box.style.display = 'block';
+  box.textContent += '❌ ' + msg + ' (خط ' + line + ')\n';
+};
+function getBest(){ try { return parseInt(localStorage.getItem('dino3d_best') || '0') || 0; } catch(e){ return 0; } }
+function setBest(v){ try { localStorage.setItem('dino3d_best', String(v)); } catch(e){} }
+</script>
+
+<!-- موتور محلی — کاملاً آفلاین -->
+<script src="three.min.js"></script>
+
+<script>
+if(typeof THREE === 'undefined'){
+  document.getElementById('errorBox').style.display = 'block';
+  document.getElementById('errorBox').textContent =
+    '❌ فایل three.min.js پیدا نشد. آن را کنار index.html قرار بده.';
+} else {
+  window.addEventListener('load', function(){ startApp(); });
+}
+
+function startApp(){
+  const IS_TV = (
+    /SmartTV|Tizen|Web0S|WebOS|NetCast|Viera|BRAVIA|AFT|GoogleTV|AndroidTV|HbbTV|Opera TV/i.test(navigator.userAgent) ||
+    (navigator.userAgent.indexOf('TV') > -1) ||
+    !('ontouchstart' in window && 'onmouseover' in window)
+  );
+  if(IS_TV) document.body.classList.add('tv-mode');
+
+  if(!THREE.CapsuleGeometry){
+    THREE.CapsuleGeometry = function(radius, length, capSegments, radialSegments){
+      const geo = new THREE.BufferGeometry();
+      const positions = [], normals = [], indices = [];
+      capSegments = capSegments || 6; radialSegments = radialSegments || 10;
+      const halfL = length / 2;
+      const rings = [];
+      for(let i=0; i<=capSegments; i++){
+        const phi = -Math.PI/2 + (Math.PI/2)*(i/capSegments);
+        rings.push({ y: -halfL + Math.sin(phi)*radius, r: Math.cos(phi)*radius, ny: Math.sin(phi), nr: Math.cos(phi) });
+      }
+      for(let i=0; i<=capSegments; i++){
+        const phi = (Math.PI/2)*(i/capSegments);
+        rings.push({ y: halfL + Math.sin(phi)*radius, r: Math.cos(phi)*radius, ny: Math.sin(phi), nr: Math.cos(phi) });
+      }
+      for(let j=0; j<rings.length; j++){
+        const ring = rings[j];
+        for(let i=0; i<=radialSegments; i++){
+          const theta = (i/radialSegments)*Math.PI*2;
+          positions.push(Math.cos(theta)*ring.r, ring.y, Math.sin(theta)*ring.r);
+          normals.push(Math.cos(theta)*ring.nr, ring.ny, Math.sin(theta)*ring.nr);
+        }
+      }
+      for(let j=0; j<rings.length-1; j++){
+        for(let i=0; i<radialSegments; i++){
+          const a = j*(radialSegments+1)+i, b = a+1, c = a+(radialSegments+1), d = c+1;
+          indices.push(a,c,b,b,c,d);
+        }
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setIndex(indices);
+      geo.computeBoundingSphere();
+      return geo;
+    };
+  }
+
+  function makeCanvasTex(w, h, drawFn, repeat){
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    drawFn(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if(repeat) tex.repeat.set(repeat[0], repeat[1]);
+    return tex;
+  }
+
+  function makeDinoSkinTex(base, dark, light){
+    return makeCanvasTex(128, 128, (ctx, w, h)=>{
+      ctx.fillStyle = base; ctx.fillRect(0,0,w,h);
+      for(let i=0; i<25; i++){
+        ctx.fillStyle = Math.random()<0.5 ? dark : light;
+        ctx.beginPath();
+        ctx.ellipse(Math.random()*w, Math.random()*h, 8+Math.random()*14, 6+Math.random()*12, Math.random()*Math.PI, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }, [1.5, 1.5]);
+  }
+  const trexSkinTex   = makeDinoSkinTex('#00c853', 'rgba(0,90,40,0.55)',  'rgba(130,255,180,0.45)');
+  const raptorSkinTex = makeDinoSkinTex('#0088ff', 'rgba(0,50,110,0.6)',  'rgba(140,220,255,0.45)');
+  const trikeSkinTex  = makeDinoSkinTex('#ff6d00', 'rgba(160,50,0,0.55)', 'rgba(255,200,100,0.45)');
+
+  const grassTex = makeCanvasTex(256, 256, (ctx, w, h)=>{
+    ctx.fillStyle = '#3fa34d'; ctx.fillRect(0,0,w,h);
+    for(let i=0; i<3000; i++){
+      const x = Math.random()*w, y = Math.random()*h;
+      const g = 160 + Math.floor(Math.random()*80);
+      const r = 30 + Math.floor(Math.random()*30);
+      const b = 30 + Math.floor(Math.random()*30);
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.6)`;
+      ctx.fillRect(x, y, 1 + Math.random()*2, 2 + Math.random()*4);
+    }
+  }, [20, 20]);
+
+  const woodTex = makeCanvasTex(128, 128, (ctx, w, h)=>{
+    ctx.fillStyle = '#8B4513'; ctx.fillRect(0,0,w,h);
+    for(let y=0; y<h; y+=6){
+      ctx.fillStyle = `rgba(${50+Math.random()*60}, ${30+Math.random()*40}, 10, ${0.4+Math.random()*0.3})`;
+      ctx.fillRect(0, y, w, 2 + Math.random()*3);
+    }
+  }, [1,1]);
+
+  const cactusTex = makeCanvasTex(128, 128, (ctx, w, h)=>{
+    ctx.fillStyle = '#1b8a2f'; ctx.fillRect(0,0,w,h);
+    for(let x=0; x<w; x+=16){
+      ctx.fillStyle = 'rgba(10,60,20,0.55)'; ctx.fillRect(x, 0, 3, h);
+      ctx.fillStyle = 'rgba(130,240,150,0.35)'; ctx.fillRect(x+8, 0, 2, h);
+    }
+  }, [1.2, 1.2]);
+
+  let scene, camera, renderer, groundMat;
+  let dinoGroup, legFL, legFR, legBL, legBR, armL, armR, tail, neck, head, shadowBlob;
+  let obstacles = [], scenery = [], grassBlades = [], particles = [], clouds = [];
+  let state = 'menu';
+  let score = 0, best = getBest();
+  let speed = 18, jumpVel = 0, isJumping = false;
+  let spawnTimer = 0, spawnInterval = 1.2;
+  let seasonIndex = 0, currentLane = 1;
+  let dinoLean = 0, cameraShake = 0, dustTimer = 0;
+  let selectedDino = 'trex';
+  const lanes = [-2.2, 0, 2.2];
+  const gravity = -42;
+
+  const seasons = [
+    {name:'بهار',    skyTop:0x1e6fff, skyBot:0xc4e8ff, ground:0xffffff, fog:0xa8dfff, leafColor:0x00c853, sunColor:0xffffff, particle:null,   sunIntensity:1.4},
+    {name:'تابستان', skyTop:0x0066cc, skyBot:0x88d4ff, ground:0xeaffea, fog:0x7ccfff, leafColor:0x00a844, sunColor:0xfff2a8, particle:null,   sunIntensity:1.55},
+    {name:'پاییز',   skyTop:0xc85000, skyBot:0xffcf80, ground:0xffd4a8, fog:0xf5a050, leafColor:0xd93211, sunColor:0xffbe66, particle:'leaf', sunIntensity:1.35},
+    {name:'زمستان',  skyTop:0x6f8faa, skyBot:0xf0f8ff, ground:0xffffff, fog:0xc8e0f0, leafColor:0xeaf2f8, sunColor:0xd8ecff, particle:'snow', sunIntensity:1.2},
+  ];
+
+  const scoreEl  = document.getElementById('score');
+  const bestEl   = document.getElementById('best');
+  const overlay  = document.getElementById('overlay');
+  const titleEl  = document.getElementById('title');
+  const descEl   = document.getElementById('desc');
+  const descEl2  = document.getElementById('desc2');
+  const seasonEl = document.getElementById('season');
+  const touchCtl = document.getElementById('touchControls');
+  const startBtn = document.getElementById('startBtn');
+  bestEl.textContent = best;
+
+  document.querySelectorAll('.dino-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      document.querySelectorAll('.dino-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedDino = card.dataset.dino;
+    });
+    card.addEventListener('keydown', e=>{
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.click(); }
+    });
+  });
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xa8dfff, 60, 220);
+  scene.background = new THREE.Color(0xc4e8ff);
+
+  camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 700);
+  camera.position.set(0, 6.5, 12.5);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  document.body.appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xd4eeff, 0x1f3a10, 1.0);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+  sun.position.set(22, 34, 14);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+  sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 90;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.45);
+  rim.position.set(-14, 20, -20);
+  scene.add(rim);
+
+  groundMat = new THREE.MeshLambertMaterial({color: 0xffffff, map: grassTex});
+  const groundGeo = new THREE.PlaneGeometry(500, 500, 1, 1);
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  function buildDino(kind){
+    if(dinoGroup) scene.remove(dinoGroup);
+    dinoGroup = new THREE.Group();
+
+    let skinTex, bodyHex, darkHex, spikeHex, irisHex;
+    let torsoR, torsoL, neckLen, neckR, headScale, legLen, legR, tailLen, tailR, armLen, overallScale;
+    let bodyHeight, neckPosZ, neckPosY;
+
+    if(kind === 'raptor'){
+      skinTex = raptorSkinTex;
+      bodyHex = 0x0088ff; darkHex = 0x0055aa; spikeHex = 0x003377; irisHex = 0xffe14d;
+      torsoR = 0.55; torsoL = 1.05;
+      neckLen = 1.25; neckR = 0.35;
+      headScale = 0.85;
+      legLen = 0.85; legR = 0.22;
+      tailLen = 1.0; tailR = 0.30;
+      armLen = 0.45;
+      overallScale = 0.62;
+      bodyHeight = 1.6; neckPosZ = 0.6; neckPosY = 2.15;
+    } else if(kind === 'trike'){
+      skinTex = trikeSkinTex;
+      bodyHex = 0xff6d00; darkHex = 0xcc4400; spikeHex = 0x772200; irisHex = 0xd1f0ff;
+      torsoR = 0.95; torsoL = 1.1;
+      neckLen = 0.65; neckR = 0.55;
+      headScale = 1.15;
+      legLen = 0.6; legR = 0.32;
+      tailLen = 0.7; tailR = 0.42;
+      armLen = 0.30;
+      overallScale = 0.74;
+      bodyHeight = 1.35; neckPosZ = 0.55; neckPosY = 1.95;
+    } else {
+      skinTex = trexSkinTex;
+      bodyHex = 0x00c853; darkHex = 0x007a30; spikeHex = 0x005020; irisHex = 0xffa726;
+      torsoR = 0.72; torsoL = 1.3;
+      neckLen = 0.98; neckR = 0.45;
+      headScale = 1.0;
+      legLen = 0.65; legR = 0.25;
+      tailLen = 1.0; tailR = 0.40;
+      armLen = 0.34;
+      overallScale = 0.68;
+      bodyHeight = 1.45; neckPosZ = 0.62; neckPosY = 2.02;
+    }
+
+    const bodyMat = new THREE.MeshLambertMaterial({map: skinTex, color: 0xffffff});
+    const darkMat = new THREE.MeshLambertMaterial({color: darkHex});
+    const spikeMat = new THREE.MeshLambertMaterial({color: spikeHex});
+    const eyeWhiteMat = new THREE.MeshLambertMaterial({color: 0xffffff});
+    const eyeBlackMat = new THREE.MeshLambertMaterial({color: 0x050505});
+    const irisMat = new THREE.MeshLambertMaterial({color: irisHex});
+
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(torsoR, torsoL, 6, 12), bodyMat);
+    torso.rotation.x = Math.PI/2; torso.position.y = bodyHeight;
+    torso.castShadow = true;
+    dinoGroup.add(torso);
+
+    neck = new THREE.Group();
+    neck.position.set(0, neckPosY, neckPosZ);
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(neckR*0.85, neckR*1.15, neckLen, 8), bodyMat);
+    neckMesh.rotation.x = -0.52; neckMesh.position.set(0, neckLen*0.38, 0.12);
+    neckMesh.castShadow = true;
+    neck.add(neckMesh);
+    dinoGroup.add(neck);
+
+    head = new THREE.Group();
+    head.position.set(0, neckLen*0.88, 0.55);
+    neck.add(head);
+
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.48 * headScale, 10, 8), bodyMat);
+    skull.scale.set(1, 0.9, 1.18); skull.castShadow = true;
+    head.add(skull);
+
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.26*headScale, 0.33*headScale, 0.68*headScale, 8), bodyMat);
+    snout.rotation.x = Math.PI/2; snout.position.set(0, -0.08*headScale, 0.55*headScale);
+    snout.castShadow = true;
+    head.add(snout);
+
+    [-0.30, 0.30].forEach(x=>{
+      const white = new THREE.Mesh(new THREE.SphereGeometry(0.145*headScale, 8, 8), eyeWhiteMat);
+      white.position.set(x*headScale, 0.21*headScale, 0.30*headScale); head.add(white);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.09*headScale, 8, 8), irisMat);
+      iris.position.set(x*headScale, 0.21*headScale, 0.41*headScale); head.add(iris);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05*headScale, 6, 6), eyeBlackMat);
+      pupil.position.set(x*headScale, 0.21*headScale, 0.47*headScale); head.add(pupil);
+    });
+
+    const mouthLine = new THREE.Mesh(new THREE.BoxGeometry(0.48*headScale, 0.035*headScale, 0.58*headScale), eyeBlackMat);
+    mouthLine.position.set(0, -0.21*headScale, 0.54*headScale); head.add(mouthLine);
+
+    if(kind === 'trike'){
+      const hornMat = new THREE.MeshLambertMaterial({color: 0xfff5d0});
+      const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.7, 6), hornMat);
+      h1.position.set(-0.32, 0.55, 0.42); h1.rotation.x = -0.5; h1.rotation.z = 0.3; head.add(h1);
+      const h2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.7, 6), hornMat);
+      h2.position.set( 0.32, 0.55, 0.42); h2.rotation.x = -0.5; h2.rotation.z = -0.3; head.add(h2);
+      const frillMat = new THREE.MeshLambertMaterial({color: bodyHex});
+      const frill = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.14, 12), frillMat);
+      frill.position.set(0, 0.25, -0.25); frill.rotation.x = Math.PI/2; frill.castShadow = true;
+      head.add(frill);
+    } else if(kind === 'raptor'){
+      for(let i=0; i<3; i++){
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.42, 6), spikeMat);
+        spike.position.set(0, 0.5 - i*0.08, -0.05 - i*0.22);
+        spike.rotation.x = -0.35; spike.castShadow = true;
+        head.add(spike);
+      }
+    } else {
+      for(let i=0; i<3; i++){
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 6), spikeMat);
+        spike.position.set(0, 0.46 - i*0.07, -0.05 - i*0.22);
+        spike.rotation.x = -0.3; spike.castShadow = true;
+        head.add(spike);
+      }
+    }
+
+    if(kind !== 'trike'){
+      for(let i=0; i<4; i++){
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(kind==='raptor'?0.075:0.11, kind==='raptor'?0.45:0.33, 6), spikeMat);
+        spike.position.set(0, bodyHeight + torsoR*0.65, -0.85 + i*(torsoL*0.22));
+        spike.rotation.x = -0.12; spike.castShadow = true;
+        dinoGroup.add(spike);
+      }
+    }
+
+    const armGeo = new THREE.CapsuleGeometry(0.11, armLen, 4, 6);
+    armL = new THREE.Group(); armL.position.set(-torsoR*0.95, bodyHeight + 0.25, 0.5);
+    const armLMesh = new THREE.Mesh(armGeo, darkMat);
+    armLMesh.rotation.x = 0.6; armLMesh.rotation.z = 0.3; armLMesh.castShadow = true;
+    armL.add(armLMesh);
+    dinoGroup.add(armL);
+
+    armR = new THREE.Group(); armR.position.set(torsoR*0.95, bodyHeight + 0.25, 0.5);
+    const armRMesh = new THREE.Mesh(armGeo, darkMat);
+    armRMesh.rotation.x = 0.6; armRMesh.rotation.z = -0.3; armRMesh.castShadow = true;
+    armR.add(armRMesh);
+    dinoGroup.add(armR);
+
+    const legCapsule = new THREE.CapsuleGeometry(legR, legLen, 4, 8);
+    const footGeo = new THREE.BoxGeometry(legR*1.6, 0.15, legR*2.4);
+    function makeLeg(x, z, front){
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const upper = new THREE.Mesh(legCapsule, bodyMat);
+      upper.position.y = legLen*0.5 + 0.35; upper.castShadow = true;
+      g.add(upper);
+      const foot = new THREE.Mesh(footGeo, darkMat);
+      foot.position.set(0, 0.09, front ? 0.10 : 0.05);
+      foot.castShadow = true;
+      g.add(foot);
+      return g;
+    }
+    legFL = makeLeg(-torsoR*0.55,  0.44, true);
+    legFR = makeLeg( torsoR*0.55,  0.44, true);
+    legBL = makeLeg(-torsoR*0.55, -0.54, false);
+    legBR = makeLeg( torsoR*0.55, -0.54, false);
+    dinoGroup.add(legFL, legFR, legBL, legBR);
+
+    tail = new THREE.Group();
+    tail.position.set(0, bodyHeight - 0.11, -torsoL*0.85);
+    const tailSeg1 = new THREE.Mesh(new THREE.CapsuleGeometry(tailR, tailLen*0.68, 4, 8), bodyMat);
+    tailSeg1.rotation.x = Math.PI/2.2; tailSeg1.position.set(0, 0.05, -tailLen*0.5); tailSeg1.castShadow = true;
+    tail.add(tailSeg1);
+    const tailSeg2 = new THREE.Mesh(new THREE.ConeGeometry(tailR*0.5, tailLen*1.2, 8), bodyMat);
+    tailSeg2.rotation.x = -Math.PI/2.2; tailSeg2.position.set(0, 0.25, -tailLen*1.5); tailSeg2.castShadow = true;
+    tail.add(tailSeg2);
+    dinoGroup.add(tail);
+
+    dinoGroup.rotation.y = Math.PI;
+    dinoGroup.position.set(lanes[currentLane], 0, 0);
+    dinoGroup.scale.setScalar(overallScale);
+    scene.add(dinoGroup);
+
+    if(shadowBlob) scene.remove(shadowBlob);
+    const blobGeo = new THREE.CircleGeometry(0.9 * overallScale, 16);
+    const blobMat = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.35});
+    shadowBlob = new THREE.Mesh(blobGeo, blobMat);
+    shadowBlob.rotation.x = -Math.PI/2;
+    shadowBlob.position.set(lanes[currentLane], 0.03, 0);
+    scene.add(shadowBlob);
+  }
+
+  function makeTree(x, z, type){
+    const g = new THREE.Group();
+    const trunkMat = new THREE.MeshLambertMaterial({color: 0x6b4423});
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 4.6, 6), trunkMat);
+    trunk.position.y = 2.3; trunk.castShadow = true;
+    g.add(trunk);
+    if(type === 'pine'){
+      const leafMat = new THREE.MeshLambertMaterial({color: 0x008c3a});
+      for(let i=0; i<3; i++){
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2 - i*0.4, 2.2, 8), leafMat);
+        cone.position.y = 4.0 + i*1.15; cone.castShadow = true;
+        g.add(cone);
+      }
+      g.userData.leafMats = [leafMat];
+    } else {
+      const leafMat = new THREE.MeshLambertMaterial({color: 0x00c853});
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), leafMat);
+      sphere.position.y = 5.5; sphere.scale.y = 0.9; sphere.castShadow = true;
+      g.add(sphere);
+      const sphere2 = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), leafMat);
+      sphere2.position.set(1.0, 4.8, 0.55); sphere2.castShadow = true;
+      g.add(sphere2);
+      g.userData.leafMats = [leafMat];
+    }
+    g.position.set(x, 0, z);
+    g.rotation.y = Math.random() * Math.PI * 2;
+    g.scale.setScalar(0.85 + Math.random()*0.6);
+    scene.add(g);
+    scenery.push(g);
+    return g;
+  }
+
+  function makeGrassTuft(x, z){
+    const g = new THREE.Group();
+    const colors = [0x00b045, 0x00c853, 0x00e05a, 0x008c3a];
+    const m = new THREE.MeshLambertMaterial({
+      color: colors[Math.floor(Math.random()*colors.length)],
+      side: THREE.DoubleSide
+    });
+    for(let i=0; i<4; i++){
+      const h = 0.4 + Math.random()*0.4;
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.06, h, 4), m);
+      blade.position.set((Math.random()-0.5)*0.5, h/2, (Math.random()-0.5)*0.5);
+      blade.rotation.z = (Math.random()-0.5)*0.4;
+      blade.castShadow = true;
+      blade.userData.baseRot = blade.rotation.z;
+      blade.userData.phase = Math.random()*Math.PI*2;
+      g.add(blade);
+    }
+    g.position.set(x, 0, z);
+    g.userData.leafMats = [m];
+    scene.add(g);
+    grassBlades.push(g);
+    return g;
+  }
+
+  function makeCloud(){
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.9});
+    for(let i=0; i<3; i++){
+      const s = new THREE.Mesh(new THREE.SphereGeometry(1.6 + Math.random()*0.8, 6, 4), mat);
+      s.position.set(i*1.8 - 1.8, Math.random()*0.5, Math.random()*1.0);
+      s.scale.y = 0.7;
+      g.add(s);
+    }
+    g.position.set((Math.random()-0.5)*140, 26 + Math.random()*10, -60 - Math.random()*70);
+    scene.add(g);
+    clouds.push(g);
+    return g;
+  }
+
+  for(let i=0; i<20; i++){
+    const side = Math.random() < 0.5 ? -1 : 1;
+    makeTree(side*(7 + Math.random()*14), -20 - Math.random()*200, Math.random() < 0.55 ? 'pine' : 'round');
+  }
+  for(let i=0; i<90; i++){
+    const side = Math.random() < 0.5 ? -1 : 1;
+    makeGrassTuft(side*(3.2 + Math.random()*14), -2 - Math.random()*180);
+  }
+  for(let i=0; i<6; i++) makeCloud();
+
+  const dustPool = [];
+  const dustMat = new THREE.MeshBasicMaterial({color: 0xe0c898, transparent: true, opacity: 0.6});
+  for(let i=0; i<15; i++){
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.12, 4, 4), dustMat.clone());
+    d.visible = false; d.userData.life = 0;
+    d.userData.vx = 0; d.userData.vy = 0; d.userData.vz = 0;
+    scene.add(d); dustPool.push(d);
+  }
+  function emitDust(x, y, z, count, intensity){
+    let emitted = 0;
+    for(let i=0; i<dustPool.length && emitted<count; i++){
+      const d = dustPool[i];
+      if(!d.visible){
+        d.visible = true;
+        d.position.set(x + (Math.random()-0.5)*0.4, y, z + (Math.random()-0.5)*0.4);
+        d.scale.setScalar(0.5 + Math.random()*0.5);
+        d.material.opacity = 0.6 * (intensity || 1);
+        d.userData.life = 0.5 + Math.random()*0.25;
+        d.userData.vx = (Math.random()-0.5) * 1.2;
+        d.userData.vy = 1.2 + Math.random()*1.2;
+        d.userData.vz = speed * 0.4;
+        emitted++;
+      }
+    }
+  }
+
+  function doJump(){
+    if(state === 'playing' && !isJumping){
+      jumpVel = 15; isJumping = true; dinoLean = 0.35;
+    }
+  }
+  function moveLeft(){ if(state === 'playing' && currentLane > 0) currentLane--; }
+  function moveRight(){ if(state === 'playing' && currentLane < 2) currentLane++; }
+
+  function focusNextCard(){
+    const cards = Array.from(document.querySelectorAll('.dino-card'));
+    const current = cards.findIndex(c => c.classList.contains('selected'));
+    const next = (current + 1) % cards.length;
+    cards.forEach((c, i) => c.classList.toggle('selected', i === next));
+    selectedDino = cards[next].dataset.dino;
+  }
+  function focusPrevCard(){
+    const cards = Array.from(document.querySelectorAll('.dino-card'));
+    const current = cards.findIndex(c => c.classList.contains('selected'));
+    const prev = (current - 1 + cards.length) % cards.length;
+    cards.forEach((c, i) => c.classList.toggle('selected', i === prev));
+    selectedDino = cards[prev].dataset.dino;
+  }
+
+  function handleKey(e){
+    const k = e.key;
+    const kc = e.keyCode || e.which;
+    const code = e.code || '';
+
+    const jumpKeys = [' ', 'Spacebar', 'Enter', 'ArrowUp', 'Up', 'OK', 'Select', 'MediaPlayPause', 'MediaPlay'];
+    const jumpCodes = ['Space', 'Enter', 'NumpadEnter', 'ArrowUp', 'MediaPlayPause', 'MediaPlay'];
+    const jumpKeyCodes = [13, 32, 38, 179, 415];
+
+    if(jumpKeys.indexOf(k) > -1 || jumpCodes.indexOf(code) > -1 || jumpKeyCodes.indexOf(kc) > -1){
+      if(state === 'playing'){ e.preventDefault(); doJump(); return; }
+      else if(state === 'menu' || state === 'over'){ e.preventDefault(); startBtn.click(); return; }
+    }
+
+    if(k === 'ArrowLeft' || k === 'Left' || code === 'ArrowLeft' || kc === 37){
+      e.preventDefault();
+      if(state === 'playing') moveLeft(); else focusPrevCard();
+      return;
+    }
+    if(k === 'ArrowRight' || k === 'Right' || code === 'ArrowRight' || kc === 39){
+      e.preventDefault();
+      if(state === 'playing') moveRight(); else focusNextCard();
+      return;
+    }
+    if(k === 'Escape' || k === 'GoBack' || k === 'Back' || code === 'Escape' || kc === 27 || kc === 461){
+      e.preventDefault();
+      if(state === 'playing') gameOver();
+      return;
+    }
+    if(k === 'ColorF0Red' || kc === 403) doJump();
+    if(k === 'ColorF1Green' || kc === 404) moveLeft();
+    if(k === 'ColorF2Yellow' || kc === 405) moveRight();
+    if(k === '1' || kc === 49) doJump();
+    if(k === '2' || kc === 50) moveLeft();
+    if(k === '3' || kc === 51) moveRight();
+  }
+  document.addEventListener('keydown', handleKey);
+
+  document.getElementById('tLeft').addEventListener('touchstart', e=>{ e.preventDefault(); moveLeft(); });
+  document.getElementById('tRight').addEventListener('touchstart', e=>{ e.preventDefault(); moveRight(); });
+  document.getElementById('tJump').addEventListener('touchstart', e=>{ e.preventDefault(); doJump(); });
+  document.getElementById('tLeft').addEventListener('mousedown', moveLeft);
+  document.getElementById('tRight').addEventListener('mousedown', moveRight);
+  document.getElementById('tJump').addEventListener('mousedown', doJump);
+
+  startBtn.addEventListener('click', function(){
+    buildDino(selectedDino);
+    resetGame();
+    overlay.classList.add('hidden');
+    const isTouch = 'ontouchstart' in window && !IS_TV;
+    if(isTouch) touchCtl.style.display = 'block';
+    state = 'playing';
+  });
+
+  function applySeason(i){
+    seasonIndex = i % seasons.length;
+    const s = seasons[seasonIndex];
+    scene.background = new THREE.Color(s.skyBot);
+    scene.fog.color.set(s.fog);
+    groundMat.color.set(s.ground);
+    sun.color.set(s.sunColor);
+    sun.intensity = s.sunIntensity;
+    seasonEl.textContent = s.name;
+    scenery.forEach(obj=>{
+      if(obj.userData && obj.userData.leafMats){
+        obj.userData.leafMats.forEach(m=>{ m.color.set(s.leafColor); });
+      }
+    });
+    grassBlades.forEach(g=>{
+      if(g.userData && g.userData.leafMats){
+        g.userData.leafMats.forEach(m=>{ m.color.set(s.leafColor); });
+      }
+    });
+    particles.forEach(p=>scene.remove(p));
+    particles = [];
+    if(s.particle){
+      const pMat = s.particle === 'snow'
+        ? new THREE.MeshBasicMaterial({color:0xffffff})
+        : new THREE.MeshBasicMaterial({color:0xe83800});
+      for(let i=0; i<70; i++){
+        const pGeo = s.particle === 'snow'
+          ? new THREE.SphereGeometry(0.05 + Math.random()*0.05, 4, 4)
+          : new THREE.BoxGeometry(0.14, 0.02, 0.16);
+        const p = new THREE.Mesh(pGeo, pMat);
+        p.position.set((Math.random()-0.5)*80, Math.random()*30+5, -Math.random()*80);
+        p.userData.vx = (Math.random()-0.5)*2.0;
+        p.userData.vy = s.particle === 'snow' ? -2 - Math.random()*2 : -0.6 - Math.random()*1;
+        scene.add(p); particles.push(p);
+      }
+    }
+  }
+
+  function spawnObstacle(){
+    const lane = Math.floor(Math.random()*3);
+    const g = new THREE.Group();
+    const kind = Math.random() < 0.5 ? 'crate' : 'cactus';
+    if(kind === 'crate'){
+      const woodMat2 = new THREE.MeshLambertMaterial({map: woodTex, color: 0xffffff});
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.6, 1.1), woodMat2);
+      box.position.y = 0.8; box.castShadow = true;
+      g.add(box);
+    } else {
+      const cactusMat = new THREE.MeshLambertMaterial({map: cactusTex, color: 0xffffff});
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.0, 4, 8), cactusMat);
+      body.position.y = 1.0; body.castShadow = true;
+      g.add(body);
+      [-1, 1].forEach(side=>{
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.55, 4, 6), cactusMat);
+        arm.position.set(side*0.36, 1.05, 0); arm.rotation.z = side*0.45; arm.castShadow = true;
+        g.add(arm);
+      });
+    }
+    g.position.set(lanes[lane], 0, -80 - Math.random()*20);
+    scene.add(g); obstacles.push(g);
+  }
+
+  function resetGame(){
+    obstacles.forEach(function(o){ scene.remove(o); });
+    obstacles = [];
+    score = 0; speed = 18; spawnTimer = 0; spawnInterval = 1.2;
+    jumpVel = 0; isJumping = false; dinoLean = 0;
+    currentLane = 1; cameraShake = 0; dustTimer = 0;
+    dinoGroup.position.set(lanes[currentLane], 0, 0);
+    dinoGroup.rotation.set(0, Math.PI, 0);
+    applySeason(0);
+    scoreEl.textContent = '0';
+  }
+
+  function gameOver(){
+    state = 'over';
+    const finalScore = Math.floor(score);
+    if(finalScore > best){ best = finalScore; setBest(best); bestEl.textContent = best; }
+    titleEl.textContent = '💥 بازی تمام شد!';
+    descEl.innerHTML = 'امتیاز: <b>' + finalScore + '</b> • رکورد: <b>' + best + '</b>';
+    descEl2.innerHTML = 'یک دایناسور انتخاب کن و دوباره شروع کن!';
+    startBtn.textContent = 'دوباره بازی کن';
+    document.getElementById('dinoPicker').style.display = 'flex';
+    touchCtl.style.display = 'none';
+    overlay.classList.remove('hidden');
+    startBtn.focus();
+  }
+
+  function updateSeason(){
+    const newSeason = Math.floor(score / 200) % 4;
+    if(newSeason !== seasonIndex) applySeason(newSeason);
+  }
+
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = performance.now() * 0.001;
+
+    if(state === 'playing'){
+      const targetX = lanes[currentLane];
+      const prevX = dinoGroup.position.x;
+      dinoGroup.position.x += (targetX - prevX) * Math.min(1, dt*12);
+      const dx = targetX - dinoGroup.position.x;
+      dinoGroup.rotation.z = dx * 0.25;
+
+      if(isJumping){
+        const wasAbove = dinoGroup.position.y > 0;
+        dinoGroup.position.y += jumpVel * dt;
+        jumpVel += gravity * dt;
+        if(dinoGroup.position.y <= 0){
+          dinoGroup.position.y = 0;
+          if(wasAbove){ emitDust(dinoGroup.position.x, 0.05, dinoGroup.position.z, 5, 1.2); cameraShake = 0.15; }
+          isJumping = false; jumpVel = 0;
+        }
+      }
+
+      const shadowScale = 1 - Math.min(dinoGroup.position.y * 0.12, 0.7);
+      shadowBlob.scale.setScalar(shadowScale);
+      shadowBlob.material.opacity = 0.35 * shadowScale;
+      shadowBlob.position.x = dinoGroup.position.x;
+      shadowBlob.position.z = dinoGroup.position.z;
+
+      dinoLean += ((isJumping ? 0.35 : 0) - dinoLean) * Math.min(1, dt*8);
+      dinoGroup.rotation.x = dinoLean;
+
+      const walkPhase = t * speed * 0.6;
+      if(isJumping){
+        legFL.rotation.x = 0.75; legFR.rotation.x = 0.55;
+        legBL.rotation.x = -0.85; legBR.rotation.x = -0.65;
+      } else {
+        legFL.rotation.x =  Math.sin(walkPhase)*0.75;
+        legBR.rotation.x =  Math.sin(walkPhase)*0.75;
+        legFR.rotation.x = -Math.sin(walkPhase)*0.75;
+        legBL.rotation.x = -Math.sin(walkPhase)*0.75;
+      }
+      armL.rotation.x = isJumping ? -0.4 : Math.sin(walkPhase)*0.35;
+      armR.rotation.x = isJumping ? -0.4 : -Math.sin(walkPhase)*0.35;
+      tail.rotation.y = Math.sin(walkPhase*0.5)*0.17;
+      tail.rotation.x = Math.sin(walkPhase*0.5 + 1)*0.09;
+      neck.rotation.x = Math.sin(walkPhase)*0.05;
+      head.rotation.y = Math.sin(walkPhase*0.5)*0.13;
+
+      dustTimer += dt;
+      if(!isJumping && dustTimer > 0.18){
+        dustTimer = 0;
+        emitDust(dinoGroup.position.x - 0.2, 0.1, dinoGroup.position.z + 0.6, 1, 0.7);
+      }
+
+      score += dt * speed * 0.4;
+      scoreEl.textContent = Math.floor(score);
+      speed = 18 + Math.floor(score / 100) * 0.8;
+      updateSeason();
+
+      spawnTimer += dt;
+      if(spawnTimer > spawnInterval){
+        spawnTimer = 0;
+        spawnInterval = Math.max(0.5, 1.2 - score*0.001);
+        spawnObstacle();
+      }
+
+      for(let i = obstacles.length - 1; i >= 0; i--){
+        const o = obstacles[i];
+        o.position.z += speed * dt;
+        const dz = Math.abs(o.position.z - dinoGroup.position.z);
+        const dx2 = Math.abs(o.position.x - dinoGroup.position.x);
+        if(dz < 1.35 && dx2 < 1.0 && dinoGroup.position.y < 1.4) gameOver();
+        if(o.position.z > 15){ scene.remove(o); obstacles.splice(i, 1); }
+      }
+
+      for(let i = scenery.length - 1; i >= 0; i--){
+        const s = scenery[i];
+        s.position.z += speed * dt;
+        if(s.position.z > 30){
+          scene.remove(s); scenery.splice(i, 1);
+          const side = Math.random() < 0.5 ? -1 : 1;
+          makeTree(side*(7 + Math.random()*14), -200 - Math.random()*50, Math.random()<0.55?'pine':'round');
+        }
+      }
+      for(let i = grassBlades.length - 1; i >= 0; i--){
+        const g = grassBlades[i];
+        g.position.z += speed * dt;
+        if(g.position.z > 25){
+          scene.remove(g); grassBlades.splice(i, 1);
+          const side = Math.random() < 0.5 ? -1 : 1;
+          makeGrassTuft(side*(3.2 + Math.random()*14), -200 - Math.random()*50);
+        }
+      }
+    }
+
+    grassBlades.forEach(g=>{
+      g.children.forEach(blade=>{
+        if(blade.userData && blade.userData.baseRot !== undefined){
+          blade.rotation.z = blade.userData.baseRot + Math.sin(t*2 + blade.userData.phase) * 0.12;
+        }
+      });
+    });
+
+    clouds.forEach(c=>{
+      c.position.x += dt * 0.8;
+      if(c.position.x > 75){
+        c.position.x = -75;
+        c.position.z = -60 - Math.random()*70;
+      }
+    });
+
+    particles.forEach(p=>{
+      p.position.x += (p.userData.vx || 0) * dt;
+      p.position.y += (p.userData.vy || 0) * dt;
+      if(p.position.y < 0){
+        p.position.y = 28 + Math.random()*10;
+        p.position.x = (Math.random()-0.5)*80;
+      }
+    });
+
+    dustPool.forEach(d=>{
+      if(!d.visible) return;
+      d.userData.life -= dt;
+      if(d.userData.life <= 0){ d.visible = false; return; }
+      d.position.x += d.userData.vx * dt;
+      d.position.y += d.userData.vy * dt;
+      d.position.z += d.userData.vz * dt;
+      d.userData.vy -= 1.5 * dt;
+      d.material.opacity = Math.max(0, d.material.opacity - dt*1.4);
+      d.scale.multiplyScalar(1 + dt*0.9);
+    });
+
+    cameraShake = Math.max(0, cameraShake - dt*1.6);
+    const shakeX = (Math.random()-0.5) * cameraShake;
+    const shakeY = (Math.random()-0.5) * cameraShake;
+
+    if(dinoGroup){
+      const targetCamX = dinoGroup.position.x * 0.65;
+      const targetCamY = 6.5 + dinoGroup.position.y * 0.35;
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt*4) + shakeX;
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt*4) + shakeY;
+      camera.position.z = 12.5;
+      camera.lookAt(dinoGroup.position.x*0.8, 1.6 + dinoGroup.position.y*0.45, -10);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  addEventListener('resize', function(){
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  buildDino('trex');
+  applySeason(0);
+  animate();
+}
+</script>
+</body>
+</html>
