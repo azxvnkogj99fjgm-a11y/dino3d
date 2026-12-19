@@ -1,0 +1,20 @@
+{
+  "name": "🦖 سه دایناسور سه‌بعدی",
+  "short_name": "دایناسور ۳بعدی",
+  "description": "بازی سه‌بعدی آفلاین با سه دایناسور",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#3fa34d",
+  "theme_color": "#3fa34d",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
